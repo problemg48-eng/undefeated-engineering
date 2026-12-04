@@ -1,6 +1,7 @@
 import base64
 import io
 import json
+import sqlite3
 import tempfile
 import unittest
 import zipfile
@@ -51,6 +52,12 @@ class CoreTests(unittest.TestCase):
     def test_reject_path_escape(self):
         project = core.create_project("safe")
         with self.assertRaises(ValueError): core.execute_python(project["id"], "../outside.py", True)
+
+    def test_database_context_closes_connection(self):
+        with core.db() as conn:
+            conn.execute("SELECT 1")
+        with self.assertRaises(sqlite3.ProgrammingError):
+            conn.execute("SELECT 1")
 
 
 if __name__ == "__main__": unittest.main()

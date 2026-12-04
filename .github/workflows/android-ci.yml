@@ -1,0 +1,81 @@
+name: Android build and verification
+
+on:
+  push:
+    branches: [cosmic-android-primary]
+  pull_request:
+    branches: [cosmic-android-primary]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform and build tools
+        run: sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Python dependencies
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - name: Python tests
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s tests -p 'test_*.py' -v
+
+      - name: Rust formatting and tests
+        run: |
+          cargo fmt --manifest-path rust-core/Cargo.toml --check
+          cargo test --manifest-path rust-core/Cargo.toml
+
+      - name: Kotlin compilation, lint, and unit tests
+        run: ./gradlew --no-daemon :androidApp:compileDebugKotlin :androidApp:lintDebug :androidApp:testDebugUnitTest
+
+      - name: Build debug APK
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Verify APK and calculate SHA-256
+        id: apk
+        run: |
+          apk=androidApp/build/outputs/apk/debug/androidApp-debug.apk
+          test -s "$apk"
+          sha256sum "$apk" | tee apk-sha256.txt
+          echo "path=$apk" >> "$GITHUB_OUTPUT"
+          echo "## Debug APK" >> "$GITHUB_STEP_SUMMARY"
+          echo "- File: \`$apk\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- SHA-256: \`$(cut -d ' ' -f 1 apk-sha256.txt)\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: cosmic-ai-toolkit-debug-apk
+          path: |
+            ${{ steps.apk.outputs.path }}
+            apk-sha256.txt
+          if-no-files-found: error
+          retention-days: 14

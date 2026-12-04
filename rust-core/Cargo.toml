@@ -1,0 +1,21 @@
+[package]
+name = "cosmic_core"
+version = "0.1.0"
+edition = "2021"
+description = "Native core engine for COSMIC AI Toolkit"
+license = "MIT"
+repository = "https://github.com/problemg48-eng/undefeated-engineering"
+keywords = ["rust", "ai", "core", "engine"]
+categories = ["command-line-application", "development-tools"]
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+thiserror = "1.0"
+uuid = { version = "1.0", features = ["v4"] }
+blake3 = "1.8"
+
+[dev-dependencies]
+tempfile = "3.20"
+
+[lib]
+crate-type = ["rlib"]
