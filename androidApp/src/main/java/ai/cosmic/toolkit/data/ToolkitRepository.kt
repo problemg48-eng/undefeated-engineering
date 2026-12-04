@@ -423,7 +423,7 @@ class ToolkitRepository(
                 remote.optString("content").ifBlank { throw IllegalStateException("Remote agent returned no response content.") }
             } else {
                 openAiAdapter.sendChatCompletion(
-                    apiKey = apiKey,
+                    apiKey = checkNotNull(apiKey) { "OpenAI API key is not configured." },
                     modelId = selectedModelId,
                     history = history,
                     prompt = effectivePrompt

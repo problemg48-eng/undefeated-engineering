@@ -125,6 +125,23 @@ fun ProviderDirectoryScreen(
     }
 }
 
+@Composable
+fun MissingProviderScreen(onBack: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        CosmicTopBar(title = "Provider unavailable", onBack = onBack)
+        EmptyState(
+            icon = CosmicIcons.Provider,
+            title = "Provider not found",
+            description = "This provider may have been removed or is no longer available.",
+            actionLabel = "Back to providers",
+            onAction = onBack
+        )
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProviderDetailScreen(
